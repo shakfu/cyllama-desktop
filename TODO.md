@@ -17,7 +17,9 @@ Roughly ordered by user impact and effort. When an item ships, write it up in `C
   macOS check, before and after the fix:
 
   - `make e2e`: do the 5 tests pass on `main` unfixed? If so, the defect is Linux-only.
+
   - In `make dev`, the Agents -> scripts list: names are visible, and after the fix render in SF Mono, not Courier.
+
   - In the DevTools console: `[...document.querySelectorAll('.scr-name')].map(e => e.offsetHeight)` has no zeros.
 
 ### Distribution

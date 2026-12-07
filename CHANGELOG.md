@@ -120,7 +120,7 @@ All notable changes to cyllama-desktop are documented here. The format is based 
 
 - **Preferences > Sidecar lists every workspace path and the runtime behind them.** The workflows and scripts directories join models/artifacts/rag/uploads, and a Runtime block names the Python version, the interpreter running the sidecar, and its site-packages. Each path reveals in the file manager on click and has a copy button. The interpreter matters because scripts run in a child of it: an import that fails there needs to say which environment it ran in. These are diagnostics, not an API -- nothing about the bundle layout is promised.
 
-* **Workspace scripts.** `.py` files under `<workspace>/scripts/` can now run as jobs from the Agents pane, with streamed stdout/stderr, cancellation, timeouts, and generated files exposed as job artifacts.
+- **Workspace scripts.** `.py` files under `<workspace>/scripts/` can now run as jobs from the Agents pane, with streamed stdout/stderr, cancellation, timeouts, and generated files exposed as job artifacts.
 
   `<workspace>` is `<userData>/workspaces/default/`, with `userData` from Electron's `app.getPath("userData")`. This changes per platform:
 
@@ -430,9 +430,7 @@ All notable changes to cyllama-desktop are documented here. The format is based 
 
 ### Changed (Models promoted to a full-area pane)
 
-- **`.app[data-pane]` mode** introduced. Default `"chats"` keeps the
-  original `nav-rail | sidebar | main | params-panel` grid; switching
-  to `"models"` hides those children and renders a full-area pane spanning grid columns `2 / -1`. `data-pane-jump="<name>"` on nav-rail buttons drives the switch; `setPane()` mirrors `setSidebarView()` for the new layout mode. Other sidebar-views (Documents, Transcribe, Image, Server, Batch) are still sidebar-view-shaped today; promoting them to full panes is one CSS rule + one button-attribute change away.
+- **`.app[data-pane]` mode** introduced. Default `"chats"` keeps the original `nav-rail | sidebar | main | params-panel` grid; switching to `"models"` hides those children and renders a full-area pane spanning grid columns `2 / -1`. `data-pane-jump="<name>"` on nav-rail buttons drives the switch; `setPane()` mirrors `setSidebarView()` for the new layout mode. Other sidebar-views (Documents, Transcribe, Image, Server, Batch) are still sidebar-view-shaped today; promoting them to full panes is one CSS rule + one button-attribute change away.
 
 - **New Models pane** (`features/models-pane.js`) replaces the Models *sidebar-view*. Three columns:
 
@@ -776,8 +774,7 @@ All notable changes to cyllama-desktop are documented here. The format is based 
 
 - **Models tab** packs everything model-related: cached models list (compact rows, double-click to use), HuggingFace download box with debounced peek-on-input + live progress bar, drag-drop dropzone, selected-model card with `Use in Chat` / `Reveal` / collapsible metadata. Below it: System Prompt (preserved verbatim from the old panel) and Sampling sliders.
 
-- **`GET /models/cached`**: lists local + HF-cache GGUF files, deduped,
-  local-first. Items: `{path, name, size, source: 'local'|'hf', dir}`.
+- **`GET /models/cached`**: lists local + HF-cache GGUF files, deduped, local-first. Items: `{path, name, size, source: 'local'|'hf', dir}`.
 
 - **`POST /models/inspect`**: returns GGUF metadata via `cyllama.GGUFContext` with defensive ctor / getter probing across versions; reports `{error: ...}` rather than crashing when the helper is missing.
 
@@ -813,9 +810,7 @@ All notable changes to cyllama-desktop are documented here. The format is based 
 
   - `run_job(kind, coro_factory)` spawns + manages an `asyncio.Task`.
 
-  - `_emit(job, event)` pushes events with `{type: "progress" |
-    "log" | "result" | "error" | "done"}` semantics. `done` is
-    appended automatically.
+  - `_emit(job, event)` pushes events with `{type: "progress" | "log" | "result" | "error" | "done"}` semantics. `done` is appended automatically.
 
   - `GET /jobs` lists; `GET /jobs/{id}`, `GET /jobs/{id}/events` (single-subscriber SSE), `POST /jobs/{id}/cancel`, `GET /jobs/{id}/result`, `GET /jobs/{id}/artifact/{name}` (regex- validated names + traversal guard against `MODELS_DIR/<id>`).
 
