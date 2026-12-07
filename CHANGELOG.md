@@ -4,19 +4,21 @@ All notable changes to cyllama-desktop are documented here. The format is based 
 
 ## [Unreleased]
 
+## [0.5.0]
+
 ### Changed
 
-- **Bundled cyllama bumped from 0.5.0 to 0.6.0.** Local chat and RAG embedding now run on physical cores; every high-level LLM context previously ran on llama.cpp's default of 4 threads. The other 0.5.1-0.6.0 changes are in `EmbeddedServer`'s HTTP layer and in api the sidecar never calls. Verified against a real install: chat streaming, `/tokenize`, `/models/inspect`, `/hardware/estimate-layers` and `EmbeddedServer` start/stop.
+- **Bundled cyllama bumped from 0.5.0 to 1.0.0.** Local chat and RAG embedding run on physical cores; they ran on llama.cpp's default of 4 threads. Multi-turn chat reuses the cached prompt prefix instead of re-decoding the history. Image chat on non-causal vision models (gemma3, most gemma4) decodes each image in one batch, and an `n_batch` smaller than the image's token count fails the request with `ValueError`. The sampler chain follows llama.cpp's order, so a fixed seed gives different output than before.
 
-- **Bundled cyllama bumped from 0.6.0 to 0.6.1.** Image chat on non-causal vision models (gemma3, most gemma4) now decodes each image in one batch; 0.6.0 split it into 32-token pieces that could not attend to each other. An `n_batch` smaller than the image's token count now fails the request with `ValueError` instead of degrading the answer. Both are from the release notes; neither is tested here. The new session and state file format does not affect the sidecar, which uses neither. Verified on Linux x86_64 against the same endpoints as the 0.6.0 bump.
+  The OpenAI-compatible server uses llama-server defaults: an omitted `max_tokens` is unbounded, an omitted `seed` is random, and top_k/top_p are 40/0.95. It answers 400 to `tools`, non-text `response_format`, `n` > 1 and `logprobs`. Estimate Layers matches llama.cpp's load log and counts the output layer, so full offload is `n_layer + 1`. The ROCm build needs ROCm 7.2 or later on the host; it needed 6.3. Verified against a real install on Linux x86_64 and macOS arm64: chat streaming, `/tokenize`, `/models/inspect`, `/hardware/estimate-layers`, and embedded server start, stop and SIGTERM. The image-chat change is from cyllama's release notes and is not tested here.
 
 ### Removed
 
-- **The Speculative Decoding section and the sidecar's `speculative` param.** cyllama 0.6.1 deprecated `Speculative` and `SpeculativeParams`; the next release removes them. Speculative support returns once llama.cpp moves libcommon's implementation into its stable api, which will likely take different settings. The section was never shown, because no bundled `GenerationConfig` accepted `speculative`. `/info.features` no longer has a `speculative` key.
+- **The Speculative Decoding section and the sidecar's `speculative` param.** cyllama 0.6.1 deprecated `Speculative` and `SpeculativeParams`; a later release removes them. Speculative support returns once llama.cpp moves libcommon's implementation into its stable api, which will likely take different settings. The section was never shown, because no bundled `GenerationConfig` accepted `speculative`. `/info.features` no longer has a `speculative` key.
 
 ### Fixed
 
-- **The sidecar ignored SIGTERM once the embedded server had been started.** `EmbeddedServer.start()` installs its own SIGINT/SIGTERM handlers through `signal.signal`, and `stop()` never restores them. Quitting then waited 3 s for the SIGKILL fallback. The sidecar now restores the previous handlers after `start()`. The bug is in cyllama (0.6.0 and 0.6.1).
+- **Estimate Layers never filled the `n_gpu_layers` field.** The sidecar and renderer read field names `MemoryEstimate` never had, such as `n_gpu_layers` and `kv_cache_mb`, and the panel showed raw JSON. The endpoint now returns `MemoryEstimate`'s own fields, plus `n_gpu_layers` as an alias of `layers`; the panel shows layers, VRAM, weights and KV cache in MiB. The unit test had mocked the wrong field set, so it passed.
 
 - **Restarting the sidecar left the old process running.** Restart sent SIGTERM with no SIGKILL fallback. When the old process exited, its exit handler also cleared the slot that already held the new sidecar, so quitting the app no longer stopped the new one. Restart now uses the same stop path as quit, and each exit handler clears only its own process.
 

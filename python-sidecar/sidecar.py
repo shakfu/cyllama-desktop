@@ -2256,8 +2256,8 @@ async def hardware_estimate_layers(req: Request):
 
     Body: ``{model_path, gpu_memory_mb, ctx_size?, batch_size?,
               n_parallel?, kv_cache_type?, use_mmap?}``.
-    Returns the helper's MemoryEstimate as a JSON-friendly dict, plus a
-    flat ``n_gpu_layers`` for one-line consumption. Returns 501 with a
+    Returns the helper's MemoryEstimate fields (sizes in bytes), plus
+    ``n_gpu_layers``, an alias of ``layers``. Returns 501 with a
     structured envelope if the helper is missing in the installed
     cyllama (older releases).
     """
@@ -2287,20 +2287,9 @@ async def hardware_estimate_layers(req: Request):
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(500, f"estimate_gpu_layers failed: {exc}")
 
-    # cyllama.memory.MemoryEstimate is a dataclass-ish object; coerce
-    # known fields then fall back to vars() for anything custom.
-    out: dict[str, Any] = {}
-    for attr in (
-        "n_gpu_layers", "n_layers_total", "model_size_mb",
-        "kv_cache_mb", "compute_buffer_mb", "fits_fully", "notes",
-    ):
-        if hasattr(est, attr):
-            out[attr] = _jsonify(getattr(est, attr))
-    if not out:
-        try:
-            out = _jsonify(vars(est))
-        except TypeError:
-            out = {"raw": str(est)}
+    out = _jsonify(vars(est))
+    # ``layers`` is the n_gpu_layers value llama.cpp expects, output layer included.
+    out["n_gpu_layers"] = out.get("layers")
     return out
 
 
@@ -5652,18 +5641,10 @@ async def server_start(req: Request):
         if cls is None:
             raise HTTPException(501, f"server kind not available: {kind}")
 
-        # EmbeddedServer.start() replaces the SIGINT/SIGTERM handlers and
-        # stop() never restores them, so uvicorn would ignore SIGTERM.
-        saved_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
         try:
             cfg = _SERVER_CONFIG_CLS(model_path=model_path, host=host, port=port, **extra)
             inst = cls(cfg)
-            try:
-                ok = inst.start()
-            finally:
-                for s, h in saved_handlers.items():
-                    if signal.getsignal(s) is not h:
-                        signal.signal(s, h)
+            ok = inst.start()
             # ``start()`` returns bool on EmbeddedServer; PythonServer
             # variants either return None or True. Treat any non-False
             # return as "started" but raise if it explicitly returned

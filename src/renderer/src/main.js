@@ -1357,13 +1357,11 @@ async function estimateGpuLayers() {
     }
     if (out) {
       const lines = [];
-      if (typeof j.n_gpu_layers === "number") {
-        lines.push(`n_gpu_layers: ${j.n_gpu_layers} / ${j.n_layers_total ?? "?"}`);
-      }
-      if (typeof j.model_size_mb === "number") lines.push(`model: ${j.model_size_mb} MB`);
-      if (typeof j.kv_cache_mb === "number") lines.push(`kv cache: ${j.kv_cache_mb} MB`);
-      if (typeof j.fits_fully === "boolean") lines.push(`fits fully: ${j.fits_fully ? "yes" : "no"}`);
-      if (j.notes) lines.push(j.notes);
+      const mib = (b) => `${Math.round(b / 1048576)} MiB`;
+      if (typeof j.n_gpu_layers === "number") lines.push(`n_gpu_layers: ${j.n_gpu_layers}`);
+      if (typeof j.vram === "number") lines.push(`vram: ${mib(j.vram)}`);
+      if (typeof j.total_size === "number") lines.push(`weights: ${mib(j.total_size)}`);
+      if (typeof j.vram_kv === "number") lines.push(`kv cache: ${mib(j.vram_kv)}`);
       out.textContent = lines.join(" · ") || JSON.stringify(j);
     }
   } catch (e) {

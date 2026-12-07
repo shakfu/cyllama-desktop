@@ -75,17 +75,21 @@ def test_estimate_layers_501_when_helper_missing(client, auth, fake_model, sidec
 
 
 def test_estimate_layers_happy_path(client, auth, fake_model, sidecar_app):
-    """When the helper is present, surface its known fields."""
-    class _FakeMemEstimate:
-        n_gpu_layers = 28
-        n_layers_total = 32
-        model_size_mb = 7000
-        kv_cache_mb = 512
-        compute_buffer_mb = 256
-        fits_fully = False
-        notes = "ok"
+    """Returns cyllama.memory.MemoryEstimate's fields, with ``layers`` as n_gpu_layers."""
+    from dataclasses import dataclass
 
-    def fake(*args, **kwargs):
+    @dataclass
+    class _FakeMemEstimate:  # field set of cyllama 1.0.0's MemoryEstimate
+        layers: int = 17
+        graph_size: int = 289931264
+        vram: int = 1670291584
+        vram_kv: int = 67108864
+        total_size: int = 1313251456
+        tensor_split: object = None
+
+    seen = {}
+    def fake(model_path, **kwargs):
+        seen.update(kwargs)
         return _FakeMemEstimate()
     sidecar_app.cyllama.estimate_gpu_layers = fake
 
@@ -94,10 +98,11 @@ def test_estimate_layers_happy_path(client, auth, fake_model, sidecar_app):
     }, headers=auth)
     assert r.status_code == 200
     body = r.json()
-    assert body["n_gpu_layers"] == 28
-    assert body["n_layers_total"] == 32
-    assert body["fits_fully"] is False
-    assert body["notes"] == "ok"
+    assert body["n_gpu_layers"] == 17
+    assert body["layers"] == 17
+    assert body["vram_kv"] == 67108864
+    assert body["tensor_split"] is None
+    assert seen == {"gpu_memory_mb": 8000, "ctx_size": 4096}
 
 
 def test_info_devices_shape(client, auth, sidecar_app):
